@@ -1,0 +1,512 @@
+fill = "¿Hipertensión?") +
+theme_light()
+data_pie |>
+filter(sexo != "" & hipertensión != "") |>
+ggplot(aes(x = sexo, fill = hipertensión)) +
+geom_bar(position = "dodge") +
+scale_fill_manual(values = c("pink", "#C0392B")) +
+labs(title = "Presencia de Hipertensión según Sexo Biológico",
+y = "Número de Pacientes",
+x = "Sexo",
+fill = "¿Hipertensión?") +
+theme_light()
+data_pie |>
+filter(sexo != "" & hipertensión != "") |>
+group_by(sexo, hipertensión) |>
+count() |>
+group_by(sexo) |>
+mutate(Proportion = n/sum(n)) |>
+ggplot(aes(x = sexo, y = Proportion, fill = hipertensión)) +
+geom_bar(position = "dodge", stat = "identity") +
+scale_fill_manual(values = c("mediumpurple", "coral")) +
+labs(title = "Proporción de Hipertensión por Sexo",
+y = "Proportion",
+x = "Sexo",
+fill = "¿Hipertensión?") +
+theme_minimal()
+# Tabla de contingencia con proporciones marginales
+addmargins(prop.table(
+table(data_pie$hipertensión, data_pie$sexo),
+margin = 2), 1)
+data_pie |>
+filter(sexo != "" & hipertensión != "") |>
+group_by(sexo, hipertensión) |>
+count() |>
+group_by(sexo) |>
+mutate(Proportion = n/sum(n)) |>
+ggplot(aes(x = sexo, y = Proportion, fill = hipertensión)) +
+geom_bar(position = "dodge", stat = "identity") +
+scale_fill_manual(values = c("#AAB7B8", "#E74C3C")) +
+labs(title = "Proporción de Hipertensión por Sexo",
+y = "Proporción", x = "Sexo", fill = "¿Hipertensión?") +
+theme_light()
+addmargins(prop.table(table(data_pie$hipertensión, data_pie$sexo), margin = 2), 1)
+data_pie |>
+filter(sexo != "" & hipertensión != "") |>
+group_by(sexo, hipertensión) |>
+count() |>
+group_by(sexo) |>
+mutate(Proportion = n/sum(n)) |>
+ggplot(aes(x = sexo, y = Proportion, fill = hipertensión)) +
+geom_bar(position = "dodge", stat = "identity") +
+scale_fill_manual(values = c("mediumpurple", "coral")) +
+labs(title = "Proporción de Hipertensión por Sexo",
+y = "Proportion",
+x = "Sexo",
+fill = "¿Hipertensión?") +
+theme_minimal()
+# Tabla de contingencia con proporciones marginales
+addmargins(prop.table(
+table(data_pie$hipertensión, data_pie$sexo),
+margin = 2), 1)
+data_pie |>
+filter(sexo != "" & hipertensión != "" & !is.na(imc)) |>
+group_by(sexo, hipertensión) |>
+summarise(n = n(),
+promedio = mean(imc, na.rm = TRUE),
+de = sd(imc, na.rm = TRUE),
+.groups = "drop") |>
+ggplot(aes(x = sexo, y = promedio, fill = hipertensión)) +
+geom_bar(stat = "identity", position = "dodge") +
+geom_errorbar(aes(ymin = promedio - de, ymax = promedio + de),
+width = 0.5, size = 0.75, position = position_dodge(0.9)) +
+scale_fill_manual(values = c("cornflowerblue", "salmon")) +
+labs(title = "IMC Promedio según Sexo e Hipertensión",
+y = "IMC Promedio", fill = "¿Hipertensión?", x = "Sexo") +
+theme_minimal()
+data_pie |>
+filter(sexo != "" & hipertensión != "" & !is.na(imc)) |>
+group_by(sexo, hipertensión) |>
+summarise(n = n(),
+promedio = mean(imc, na.rm = TRUE),
+de = sd(imc, na.rm = TRUE),
+.groups = "drop") |>
+ggplot(aes(x = sexo, y = promedio, fill = hipertensión)) +
+geom_bar(stat = "identity", position = "dodge") +
+geom_errorbar(aes(ymin = promedio - de, ymax = promedio + de),
+width = 0.4, linewidth = 0.8, position = position_dodge(0.9)) +
+scale_fill_manual(values = c("#5DADE2", "#E74C3C")) +
+labs(title = "Perfil Nutricional: IMC Promedio según Riesgo Cardiovascular",
+y = "IMC Promedio", fill = "¿Hipertensión?", x = "Sexo") +
+theme_light()
+data_pie |>
+filter(sexo != "" & hipertensión != "" & !is.na(imc)) |>
+group_by(sexo, hipertensión) |>
+summarise(n = n(),
+promedio = mean(imc, na.rm = TRUE),
+de = sd(imc, na.rm = TRUE),
+.groups = "drop") |>
+ggplot(aes(x = sexo, y = promedio, fill = hipertensión)) +
+geom_bar(stat = "identity", position = "dodge") +
+geom_errorbar(aes(ymin = promedio - de, ymax = promedio + de),
+width = 0.4, linewidth = 0.8, position = position_dodge(0.9)) +
+scale_fill_manual(values = c("lightgreen", "#E74C3C")) +
+labs(title = "Perfil Nutricional: IMC Promedio según Riesgo Cardiovascular",
+y = "IMC Promedio", fill = "¿Hipertensión?", x = "Sexo") +
+theme_light()
+data_pie |>
+filter(sexo != "" & hipertensión != "" & !is.na(imc)) |>
+group_by(sexo, hipertensión) |>
+summarise(n = n(),
+promedio = mean(imc, na.rm = TRUE),
+de = sd(imc, na.rm = TRUE),
+.groups = "drop") |>
+ggplot(aes(x = sexo, y = promedio, fill = hipertensión)) +
+geom_bar(stat = "identity", position = "dodge") +
+geom_errorbar(aes(ymin = promedio - de, ymax = promedio + de),
+width = 0.4, linewidth = 0.8, position = position_dodge(0.9)) +
+scale_fill_manual(values = c("lightgreen", "navy")) +
+labs(title = "Perfil Nutricional: IMC Promedio según Riesgo Cardiovascular",
+y = "IMC Promedio", fill = "¿Hipertensión?", x = "Sexo") +
+theme_light()
+data_pie  |>
+filter(ulcera != "" & !is.na(presión_arterial_sistólica)) |>
+ggplot(aes(x = presión_arterial_sistólica)) +
+geom_histogram(aes(y = ..density..), bins = 15, color = "black", fill = "#F9E79F") +
+labs(x = "Presión Arterial Sistólica (mmHg)", y = "Densidad") +
+facet_wrap(~ulcera, nrow = 2) +
+ggtitle("Tensión Arterial según Presencia de Úlcera Activa") +
+theme_light()
+data_pie  |>
+filter(ulcera != "" & !is.na(presión_arterial_sistólica)) |>
+ggplot(aes(x = presión_arterial_sistólica)) +
+geom_histogram(aes(y = ..density..), bins = 15,
+color = "black", fill = "white") +
+labs(x = "Presión Arterial Sistólica (mmHg)", y = "Proporción / Densidad") +
+facet_wrap(~ulcera, nrow = 2) +
+ggtitle("Densidad de Presión Arterial según presencia de Úlcera") +
+theme_minimal()
+data_pie |>
+filter(!is.na(edad) & amputación != "" & sexo != "") |>
+ggplot(aes(y = edad, x = amputación, fill = sexo)) +
+geom_boxplot() +
+scale_fill_manual(values = c("purple", "orange")) +
+labs(title = "Distribución de Edad y Amputación según Sexo",
+y = "Edad (Años)", x = "¿Sufrió Amputación?") +
+theme_minimal()
+data_pie  |>
+filter(ulcera != "" & !is.na(presión_arterial_sistólica)) |>
+ggplot(aes(x = presión_arterial_sistólica)) +
+geom_histogram(aes(y = ..density..), bins = 15,
+color = "black", fill = "white") +
+labs(x = "Presión Arterial Sistólica (mmHg)", y = "Proporción / Densidad") +
+facet_wrap(~ulcera, nrow = 2) +
+ggtitle("Densidad de Presión Arterial según presencia de Úlcera") +
+theme_minimal()
+data_pie |>
+filter(!is.na(edad) & amputación != "" & sexo != "") |>
+ggplot(aes(y = edad, x = amputación, fill = sexo)) +
+geom_boxplot(alpha = 0.8) +
+scale_fill_manual(values = c("#9B59B6", "#E67E22")) +
+labs(title = "Distribución Etaria y Riesgo de Amputación por Sexo",
+y = "Edad (Años)", x = "¿Sufrió Amputación?") +
+theme_light()
+data_pie  |>
+filter(ulcera != "" & !is.na(presión_arterial_sistólica)) |>
+ggplot(aes(x = presión_arterial_sistólica)) +
+geom_histogram(aes(y = ..density..), bins = 15, color = "black", fill = "#F9E79F") +
+labs(x = "Presión Arterial Sistólica (mmHg)", y = "Densidad de Probabilidad") +
+facet_wrap(~ulcera, nrow = 2) +
+ggtitle("Perfil Tensional Sistólico según Presencia de Úlcera Activa") +
+theme_light()
+data_pie |>
+ggplot(aes(x = presión_arterial_diastólica, y = presión_arterial_sistólica)) +
+geom_point(color = "#2E86C1", alpha = 0.6) +
+geom_smooth(method = "lm", se = TRUE, color = "#CB4335") +
+labs(title = "Modelo Lineal de Tensiones Arteriales",
+x = "Presión Diastólica (mmHg)",
+y = "Presión Sistólica (mmHg)") +
+theme_light()
+data_pie |>
+ggplot(aes(x = presión_arterial_diastólica, y = presión_arterial_sistólica)) +
+geom_point(color = "darkblue", alpha = 0.6) +
+labs(title = "Relación entre Presión Arterial Diastólica y Sistólica",
+x = "P.A. Diastólica (mmHg)",
+y = "P.A. Sistólica (mmHg)") +
+theme_minimal()
+data_pie |>
+ggplot(aes(x = presión_arterial_diastólica, y = presión_arterial_sistólica)) +
+geom_point(color = "#2E86C1", alpha = 0.6) +
+labs(title = "Relación Cruda entre Presión Arterial Diastólica y Sistólica",
+x = "P.A. Diastólica (mmHg)",
+y = "P.A. Sistólica (mmHg)") +
+theme_light()
+data_pie |>
+ggplot(aes(x = presión_arterial_diastólica, y = presión_arterial_sistólica)) +
+geom_point(color = "#1ABC9C", alpha = 0.5) +
+geom_smooth(method = "lm", se = TRUE, color = "#E74C3C") +
+labs(title = "Tendencia Lineal de las Presiones Arteriales",
+x = "P.A. Diastólica (mmHg)",
+y = "P.A. Sistólica (mmHg)") +
+theme_light()
+data_pie |>
+select(edad, imc, presión_arterial_sistólica, presión_arterial_diastólica) |>
+rename(Edad = edad,
+IMC = imc,
+PAS = presión_arterial_sistólica,
+PAD = presión_arterial_diastólica) |>
+ggpairs()
+ggsave(
+filename = "grafico_presion_arterial.png",
+width = 8,
+height = 5,
+dpi = 300
+)
+# Carga de la librería
+library(epiR)
+calculo_prevalencia <- epi.sssimpleestb(
+N = NA,
+Py = 0.187,         # Prevalencia esperada del evento clínico (18.7%)
+epsilon = 0.05,     # Precisión o error absoluto máximo aceptable (5%)
+error = "absolute",
+se = 1,
+sp = 1,
+nfractional = FALSE,
+conf.level = 0.95
+)
+# Mostrar el resultado del cálculo en consola
+print(calculo_prevalencia)
+calculo_casos_controles <- epi.sscc(
+OR = 1.85,          # Odds Ratio mínimo que se desea detectar clínicamente
+p1 = NA,
+p0 = 0.224,         # Proporción de exposición esperada en el grupo control (22.4%)
+n = NA,
+power = 0.80,       # Potencia estadística estándar (80%)
+r = 1,              # Relación simétrica 1:1 entre casos y controles
+phi.coef = 0,
+design = 1,
+sided.test = 2,
+conf.level = 0.95,
+method = "unmatched",
+nfractional = FALSE,
+fleiss = FALSE
+)
+print(calculo_casos_controles)
+message("¡MUCHAS GRACIAS!")
+data_covid |>
+ggplot(aes(x = fct_infreq(as.factor(severidad)))) +
+geom_bar(fill = "salmon") +
+labs(title = "Distribución clínica: Nivel de Severidad por Paciente",
+y = "Número de Pacientes",
+x = "Nivel de Severidad") +
+theme_classic()
+data_covid_0 <- import(here("data", "covid_19_diabetes.csv"))
+# Activación de paquetes analíticos necesarios
+library(tidyverse)
+library(rio)
+library(here)
+library(gridExtra)
+library(GGally)
+library(forcats)
+data_covid_0 <- import(here("data", "covid_19_diabetes.csv"))
+data_covid <- data_covid_0 |>
+mutate_if(is.character, as.factor)
+str(data_covid)
+data_covid |>
+ggplot(aes(x = fct_infreq(as.factor(severidad)))) +
+geom_bar()
+data_covid |>
+ggplot(aes(x = fct_infreq(as.factor(severidad)))) +
+geom_bar(fill = "salmon") +
+labs(title = "Distribución clínica: Nivel de Severidad por Paciente",
+y = "Número de Pacientes",
+x = "Nivel de Severidad") +
+theme_classic()
+data_covid |>
+ggplot(aes(x = as.factor(severidad), y = ..count../sum(after_stat(count)))) +
+geom_bar(fill = "green") +
+labs(title = "Proporción de Niveles de Severidad en la cohorte",
+y = "Proporción (0 a 1)",
+x = "Nivel de Severidad") +
+theme_classic()
+data_covid |>
+ggplot(aes(x = duraci_hospita_diaz)) +
+geom_histogram(bins = 15, color = "pink", fill = "salmon") +
+labs(title = "Distribución de Días de Hospitalización",
+y = "Frecuencia (Pacientes)",
+x = "Días de Estancia") +
+theme_classic()
+hist_1 = data_covid |>
+ggplot(aes(x = duraci_hospita_diaz)) +
+geom_histogram(bins = 15, color = "black", fill = "firebrick") +
+labs(y = "Frecuencia", x = "Días de Estancia") +
+theme_classic()
+hist_2 = data_covid |>
+ggplot(aes(x = duraci_hospita_diaz)) +
+geom_histogram(aes(y = ..density..), bins = 15, color = "black", fill = "salmon") +
+labs(y = "Densidad de Probabilidad", x = "Días de Estancia") +
+theme_classic()
+grid.arrange(hist_1, hist_2, ncol = 2)
+data_covid |>
+ggplot(aes(y = Glucosa)) +
+geom_boxplot(fill = "lightblue", color = "darkblue", alpha = 0.7) +
+theme_classic() +
+theme(axis.text.x = element_blank(),
+axis.ticks.x = element_blank()) +
+labs(title = "Dispersión clínica de los niveles de Glucosa",
+y = "Glucosa (mg/dL)")
+data_covid |>
+filter(diabetes_mell_complicada != "" & desenla_fallecido != "") |>
+ggplot(aes(x = diabetes_mell_complicada, fill = desenla_fallecido)) +
+geom_bar(position = "dodge") +
+scale_fill_manual(values = c("cornflowerblue", "salmon")) +
+labs(title = "Desenlace de Mortalidad según presencia de Diabetes Complicada",
+y = "Número de Pacientes",
+x = "¿Diabetes Complicada?",
+fill = "¿Falleció?") +
+theme_classic()
+data_covid |>
+ggplot(aes(y = Glucosa)) +
+geom_boxplot(fill = "lightblue", color = "darkblue", alpha = 0.7) +
+theme_classic() +
+theme(axis.text.x = element_blank(),
+axis.ticks.x = element_blank()) +
+labs(title = "Dispersión clínica de los niveles de Glucosa",
+y = "Glucosa (mg/dL)")
+data_covid |>
+filter(diabetes_mell_complicada != "" & desenla_fallecido != "" & !is.na(Glucosa)) |>
+group_by(diabetes_mell_complicada, desenla_fallecido) |>
+summarise(n = n(),
+promedio = mean(Glucosa, na.rm = TRUE),
+de = sd(Glucosa, na.rm = TRUE),
+.groups = "drop") |>
+ggplot(aes(x = diabetes_mell_complicada, y = promedio, fill = desenla_fallecido)) +
+geom_bar(stat = "identity", position = "dodge") +
+geom_errorbar(aes(ymin = promedio - de, ymax = promedio + de),
+width = 0.5, size = 0.75, position = position_dodge(0.9)) +
+scale_fill_manual(values = c("cornflowerblue", "salmon")) +
+labs(title = "Niveles Promedio de Glucosa según Diabetes y Desenlace",
+y = "Glucosa Promedio (mg/dL)", fill = "¿Falleció?", x = "¿Diabetes Complicada?") +
+theme_classic()
+data_covid |>
+filter(!is.na(Edad) & pac_fue_hospital != "" & desenla_fallecido != "") |>
+ggplot(aes(y = Edad, x = pac_fue_hospital, fill = desenla_fallecido)) +
+geom_boxplot() +
+scale_fill_manual(values = c("purple", "orange")) +
+labs(title = "Distribución de Edad y Hospitalización según Desenlace",
+y = "Edad (Años)", x = "¿Fue Hospitalizado?") +
+theme_classic()
+data_covid  |>
+filter(diabetes_mell_complicada != "" & !is.na(Presión_arterial_media)) |>
+ggplot(aes(x = Presión_arterial_media)) +
+geom_histogram(aes(y = ..density..), bins = 15,
+color = "black", fill = "white") +
+labs(x = "Presión Arterial Media (mmHg)", y = "Proporción / Densidad") +
+facet_wrap(~diabetes_mell_complicada, nrow = 2) +
+ggtitle("Densidad de Presión Arterial según Diabetes Complicada") +
+theme_classic()
+data_covid |>
+ggplot(aes(x = Edad, y = Saturación_O2)) +
+geom_point(color = "darkblue", alpha = 0.6) +
+labs(title = "Relación entre Edad y Saturación de Oxígeno",
+x = "Edad (Años)",
+y = "Saturación O2 (%)") +
+theme_classic()
+data_covid |>
+ggplot(aes(x = Edad, y = Saturación_O2)) +
+geom_point(color = "darkcyan", alpha = 0.5) +
+geom_smooth(method = "lm", se = TRUE, color = "red") +
+labs(title = "Tendencia Lineal de la Saturación de O2 según la Edad",
+x = "Edad (Años)",
+y = "Saturación O2 (%)") +
+theme_classic()
+data_covid |>
+select(Edad, Glucosa, Presión_arterial_media) |>
+rename(PAM = Presión_arterial_media) |>
+ggpairs()
+ggsave(
+filename = "grafico_covid_19.png",
+width = 7,
+height = 4,
+dpi = 300
+)
+# Guardamos la tabla de frecuencias observadas
+tabla_ajuste <- table(datos_pie$estado_nutricional)
+datos_pie <- import(here("data", "complicaciones_pie_diab.csv"))
+str(datos_pie)
+str(datos_pie)
+library(here)
+library(rio)
+library(tidyverse)
+library(knitr)
+datos_pie <- import(here("data", "complicaciones_pie_diab.csv"))
+str(datos_pie)
+datos_pie <- import(here("data", "complicaciones_pie_diab.csv")) |>
+mutate_if(is.character, as.factor)
+str(datos_pie)
+datos_pie <- datos_pie |>
+filter(!is.na(imc)) |>
+mutate(estado_nutricional = case_when(
+imc < 18.5 ~ "Bajo_peso",
+imc >= 18.5 & imc < 25 ~ "Normal",
+imc >= 25 ~ "Sobrepeso"
+)) |>
+mutate(estado_nutricional = factor(estado_nutricional,
+levels = c("Bajo_peso", "Normal", "Sobrepeso")))
+# Creamos un conjunto de datos (data frame) con nuestros resultados
+tabla_comparacion <- data.frame(
+Estado_Nutricional = c("Bajo peso", "Normal", "Sobrepeso", "Total"),
+Observado = c(7, 68, 187, 262),
+Esperado = c(39.3, 157.2, 65.5, 262)
+)
+kable(tabla_comparacion,
+col.names = c("Estado Nutricional", "Observado (O)", "Esperado (E)"),
+align = "c",
+caption = "Comparación de Frecuencias: Observado vs Teórico")
+kable(tabla_comparacion,}       col.names = c("Estado Nutricional", "Observado (O)", "Esperado (E)"),       align = "c",        caption = "Comparación de Frecuencias: Observado vs Teórico")
+# Guardamos la tabla de frecuencias observadas
+tabla_ajuste <- table(datos_pie$estado_nutricional)
+observados <- c(Bajo_peso = tabla_ajuste["Bajo_peso"],
+Normal = tabla_ajuste["Normal"],
+Sobrepeso = tabla_ajuste["Sobrepeso"])
+# Definir proporciones teóricas esperadas (H0)
+proporciones <- c(0.15, 0.60, 0.25)
+# Prueba Chi-cuadrado de bondad de ajuste
+resultado_ajuste <- chisq.test(x = observados, p = proporciones)
+# Mostrar resultado del estadístico y p-valor
+print(resultado_ajuste)
+# Filtramos para quedarnos SOLO con los pacientes que dicen explícitamente "Sí" o "No"
+datos_analisis <- datos_pie |>
+filter(amputación %in% c("Sí", "No") & obesidad %in% c("Sí", "No")) |>
+droplevels() # Esto borra las categorías "fantasma" (espacios vacíos)
+# Generamos la tabla de contingencia de 2x2
+tabla_independencia <- table(datos_analisis$amputación, datos_analisis$obesidad)
+# Mostramos la tabla con sus totales (márgenes)
+addmargins(tabla_independencia)
+# Ejecutamos la prueba de normalidad de Shapiro-Wilk para la variable continua IMC
+shapiro.test(datos_pie$imc)
+table(datos_pie$estado_nutricional)
+# 1. Creamos el modelo de regresión lineal (lm = linear model)
+# Fórmula: y ~ x (IMC en función de la Edad)
+modelo_regresion <- lm(imc ~ edad, data = datos_pie)
+# 2. Mostramos el resumen estadístico del modelo (R², coeficientes, p-valor)
+summary(modelo_regresion)
+# Creamos un conjunto de datos (data frame) con nuestros resultados
+tabla_comparacion <- data.frame(
+Estado_Nutricional = c("Bajo peso", "Normal", "Sobrepeso", "Total"),
+Observado = c(7, 68, 187, 262),
+Esperado = c(39.3, 157.2, 65.5, 262)
+)
+kable(tabla_comparacion,
+col.names = c("Estado Nutricional", "Observado (O)", "Esperado (E)"),
+align = "c",
+caption = "Comparación de Frecuencias: Observado vs Teórico")
+# Guardamos la tabla de frecuencias observadas
+tabla_ajuste <- table(datos_pie$estado_nutricional)
+observados <- c(Bajo_peso = tabla_ajuste["Bajo_peso"],
+Normal = tabla_ajuste["Normal"],
+Sobrepeso = tabla_ajuste["Sobrepeso"])
+# Definir proporciones teóricas esperadas (H0)
+proporciones <- c(0.15, 0.60, 0.25)
+# Prueba Chi-cuadrado de bondad de ajuste
+resultado_ajuste <- chisq.test(x = observados, p = proporciones)
+# Mostrar resultado del estadístico y p-valor
+print(resultado_ajuste)
+# Ejecutamos la prueba de independencia y la guardamos
+prueba_chi2_indep <- chisq.test(tabla_independencia)
+# Mostramos el resultado del estadístico y el p-valor
+print(prueba_chi2_indep)
+# Mostramos las frecuencias esperadas para confirmar que son mayores a 5
+prueba_chi2_indep$expected
+chisq.test(x = c(7, 68, 187), p = c(0.15, 0.60, 0.25))
+# 1. Creamos el modelo de regresión lineal (lm = linear model)
+# Fórmula: y ~ x (IMC en función de la Edad)
+modelo_regresion <- lm(imc ~ edad, data = datos_pie)
+library(tidyverse)
+library(here)
+library(rio)
+library(gtsummary)
+library(car)
+circun_glucosa <- import(here("data", "s09_circunf_glucosa.csv"))
+circun_glucosa |>
+ggplot(aes(x = glucosa_mg_dL)) +
+geom_histogram(
+color = "white",
+) +
+labs(y = "Frecuencia",
+x = "Glucosa (mg/dL)") +
+geom_vline(xintercept = mean(circun_glucosa$glucosa_mg_dL, na.rm = TRUE),
+color = "darkred", size = 1.5)
+mean(circun_glucosa$glucosa_mg_dL, na.rm = TRUE)
+plot(glucosa_mg_dL ~ circunf_cintura_cm , data = circun_glucosa,
+col = "gray",
+ylab = "Glucosa (mg/dL)",
+xlab = "Circunferencia de cintura (cm)",
+las = 1,
+pch = 20,
+font.lab = 2, font.axis = 2)
+# La función lm() ajusta el modelo de regresión lineal
+abline(lm(glucosa_mg_dL ~ circunf_cintura_cm , data = circun_glucosa), lwd = 2, col = "darkred")
+modelo_ejemplo = lm(glucosa_mg_dL ~ circunf_cintura_cm, data = circun_glucosa)
+circun_glucosa <- import(here("data", "s09_circunf_glucosa.csv"))
+modelo_ejemplo = lm(glucosa_mg_dL ~ circunf_cintura_cm, data = circun_glucosa)
+modelo_ejemplo = lm(glucosa_mg_dL ~ circunf_cintura_cm, data = circun_glucosa)
+summary(modelo_ejemplo)
+summary(modelo_ejemplo)$coef
+theme_gtsummary_language("es")
+tabla_reporte <- modelo_ejemplo |>
+tbl_regression(intercept = T,
+estimate_fun = function(x) style_sigfig(x, digits = 4),
+pvalue_fun   = function(x) style_pvalue(x, digits = 3),
+label        = list(circunf_cintura_cm ~ "Circunferencia de cintura (cm)")) |>
+modify_caption("Regresión de la glucosa en ayunas (mg/dL) en función de la circunferencia de cintura")
