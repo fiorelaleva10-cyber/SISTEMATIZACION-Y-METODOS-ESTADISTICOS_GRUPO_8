@@ -1,0 +1,251 @@
+---
+title: "grupo_08_pc_2_2"
+integrantes: 
+  - "Loayza Salhuana, Milagros Esther"
+  - "Leva Tacuri, Maria Fiorela"
+  - "Guillen Shapiama, Yahaira"
+  - "Chavez Cornejo, Valeria"
+  - "Parra Asursa, Josh"
+format: html
+editor: visual
+---
+
+#PRACTICA CALIFICADA " CLASES SEMANA 9 Y 10" \## PARTE UNO
+
+# Cargar e instalar paquetes
+
+```{r}
+library(tidyverse)
+library(here)
+library(rio)
+library(gtsummary)
+library(car)
+```
+
+# Cargando los datos
+
+```{r}
+datos_covid <- import(here("data", "covid_19_diabetes.csv"))
+```
+
+## obre los datos para esta práctica
+
+El dataset *covid_19_diabetes.csv* incluye información de personas diagnosticadas con COVID-19. Contiene datos sobre el desenlace clínico al alta hospitalaria (vivo o fallecido), los días de duración de la estancia hospitalaria, así como variables predictoras de riesgo como la edad biológica y la presencia de diabetes mellitus complicada.
+
+## Importante, antes de iniciar
+
+La estimación de asociación entre variables para esta sesión es un análisis univariado o no ajustado. En un estudio formal, tesis o artículo científico, que haga empleo de un análisis de regresión logística o regresión de Poisson es necesario procedimientos adicionales, incluyendo la evaluación del ajuste del modelo y el análisis multivariado o ajustado. (Como un *plus* académico, presentaremos el modelo multivariado al final de la práctica).
+
+# 1 Regresión logística binaria
+
+La regresión logística binaria es similar a la regresión lineal en el sentido de que modela un desenlace (variable dependiente) en función de uno o más predictores. Sin embargo, la principal diferencia es que en la regresión logística el desenlace debe ser dicotómico: es decir, una variable que solo toma dos posibles valores.
+
+La regresión logística nos permite responder preguntas como:
+
+- ¿Existe relación entre el estado de mortalidad (vivo vs. fallecido) y tener diabetes mellitus complicada en pacientes con COVID-19?
+
+## 1.1 Aspectos básicos para la interpretación la regresión logística   
+
+En estudios con modelos de regresión logística para analizar asociaciones, reportamos los odds ratios (OR), que comparan los odds entre grupos. Un OR mayor que 1 implica una asociación positiva (mayor riesgo), mientras que un OR menor a 1 implica una asociación negativa (factor protector). Un OR de 1 implica que no hay asociación.
+
+## 1.2 El problema en este ejercicio   
+
+El desenlace de interés para este ejercicio es la variable mortalidad (en el dataset, *desenla_fallecido*). Evaluaremos la relación entre el estado de mortalidad, la presencia de diabetes complicada y la edad del paciente.
+
+## 1.3 Estimando OR usando regresión logística para un predictor categórico
+
+Antes de estimar el OR usando regresión logística, debemos convertir las variables categóricas a factor. Además, establecemos el nivel "No" como referencia para la diabetes, y el nivel "No" (vivo) como referencia para el desenlace de mortalidad.
+
+```{r}
+datos_log <- datos_covid |> 
+  filter(!is.na(desenla_fallecido) & !is.na(diabetes_mell_complicada) & !is.na(Edad)) |> 
+  mutate(diab_comp = relevel(as.factor(diabetes_mell_complicada), ref = "No"),
+         fallecido = relevel(as.factor(desenla_fallecido), ref = "No"))
+```
+
+A continuación, usamos la función `glm()`, general linear model, con el argumento `family = binomial` para ajustar una regresión logística y `summary()` para ver los resultados.
+
+```{r}
+regre_log <- glm(fallecido ~ diab_comp, family = binomial, data = datos_log)
+summary(regre_log)
+```
+
+Para obtener el OR en sí, exponenciamos el coeficiente usando la función `exp()`, y calculamos los intervalos de confianza (IC) al 95%.
+
+```{r}
+
+exp(coef(regre_log)[-1]) 
+exp(confint(regre_log))[-1, , drop=F]
+```
+
+## .4 Estimando OR usando regresión logística para un predictor numérico
+
+¿Cuál es la asociación entre la mortalidad y la edad (`Edad` numérica) en estos pacientes?
+
+```{r}
+regre_log_1 <- glm(fallecido ~ Edad, family = binomial, data = datos_log)
+exp(coef(regre_log_1)[-1])
+exp(confint(regre_log_1)[-1,])
+```
+
+## 1.5 Cómo reportar los resultados de una regresión logística
+
+Usamos `tbl_uvregression()` para producir tablas de formato científico con nuestros resultados de la regresión logística.
+
+```{r}
+theme_gtsummary_language(language = "es")
+
+tabla_reg_logi <- datos_log |>
+  tbl_uvregression(
+    include = c(Edad, diab_comp),
+    y = fallecido,
+    method = glm,
+    method.args = list(family = binomial),
+    exponentiate = TRUE,
+    conf.int = TRUE,
+    hide_n = TRUE,
+    pvalue_fun = ~ style_pvalue(.x, digits = 3),
+    label = list(Edad ~ "Edad (años)", diab_comp ~ "Diabetes Complicada")
+  ) |>
+  bold_labels() |>
+  bold_p(t = 0.05) |>
+  modify_header(estimate = "**OR no ajustado**", p.value = "**Valor P**") |>
+  modify_caption("**Tabla 1. Factores asociados a la mortalidad por COVID-19 (Logística)**")
+
+tabla_reg_logi
+```
+
+**Interpretación:** La edad está significativamente asociada de forma positiva con el desenlace muerte (OR = 1.05; p \< 0.001). Esto significa que por cada año adicional de edad, las odds de fallecer por COVID-19 aumentan aproximadamente un 5%.
+
+# 2 Regresión de Poisson
+
+La regresión de Poisson es un modelo para datos de conteo y de tasas. Se usa cuando el desenlace (variable dependiente) es un conteo (por ejemplo, número de días de estancia hospitalaria). Aquí, al tomar el exponente del coeficiente, obtenemos la razón de tasas de incidencia (IRR).
+
+## 2.1 El problema en este ejercicio
+
+Usando regresión de Poisson evaluaremos la relación entre los **días de duración de la hospitalización** (`duraci_hospita_diaz`) y los factores clínicos sociodemográficos (Edad y Diabetes).
+
+## 2.2 Ajustamos modelos de regresión de Poisson
+
+Filtramos los valores y ajustamos modelos de regresión de Poisson para las variables usando la función `glm()` con `family = "poisson"`.
+
+```{r}
+datos_pois <- datos_covid |> 
+  filter(!is.na(duraci_hospita_diaz) & !is.na(diabetes_mell_complicada) & !is.na(Edad)) |> 
+  mutate(diab_comp = relevel(as.factor(diabetes_mell_complicada), ref = "No"))
+
+# Ajuste univariado para Diabetes Complicada
+reg_poisson1 = glm(duraci_hospita_diaz ~ diab_comp, data = datos_pois, family = "poisson")
+summary(reg_poisson1)
+```
+
+## 2.3 Cómo interpretar y reportar los resultados de una regresión de Poisson
+
+Exponenciamos los coeficientes usando `gtsummary` para obtener la razón de tasas de incidencia (IRR)
+
+```{r}
+tabla_reg_poisson <- datos_pois |>
+  tbl_uvregression(
+    include = c(diab_comp, Edad),
+    y = duraci_hospita_diaz,
+    method = glm,
+    method.args = list(family = poisson),
+    exponentiate = TRUE,
+    conf.int = TRUE,
+    hide_n = TRUE,
+    pvalue_fun = ~ style_pvalue(.x, digits = 3),
+    label = list(diab_comp ~ "Diabetes Complicada", Edad ~ "Edad (años)")
+  ) |>
+  bold_labels() |>
+  bold_p(t = 0.05) |>
+  modify_header(estimate = "**IRR no ajustado**", p.value = "**Valor P**") |>
+  modify_caption("**Tabla 2. Factores predictivos de estancia hospitalaria (Poisson)**")
+
+tabla_reg_poisson
+```
+
+**nterpretación:** Los pacientes con diabetes mellitus complicada tienen una tasa significativamente mayor de permanecer más días en el hospital frente a los no complicados, con un IRR de 1.10 (IC 95%: 1.03, 1.17; p = 0.005).
+
+# 3. PLUS DE EXCELENCIA: Modelo Multivariado Ajustado
+
+Para evaluar el impacto de la diabetes controlando el efecto de la edad, ajustamos un modelo multivariado (ambas variables al mismo tiempo) y fusionamos las tablas para publicar un reporte Q1.
+
+```{r}
+modelo_multi_poisson <- glm(duraci_hospita_diaz ~ diab_comp + Edad, 
+                            data = datos_pois, 
+                            family = "poisson")
+```
+
+```{r}
+# Formateamos el modelo multivariado
+tabla_multi <- tbl_regression(modelo_multi_poisson, exponentiate = TRUE,
+                              label = list(diab_comp ~ "Diabetes Complicada", Edad ~ "Edad (años)")) |>
+  bold_labels() |> bold_p(t = 0.05) |>
+  modify_header(estimate = "**IRR Ajustado**")
+```
+
+```{r}
+# Fusionamos univariado vs multivariado
+tabla_comparativa <- tbl_merge(
+  tbls = list(tabla_reg_poisson, tabla_multi),
+  tab_spanner = c("**Modelo Crudo**", "**Modelo Ajustado**")
+) |> modify_caption("**Tabla 3. Predictores Multivariados de Estancia Hospitalaria**")
+
+tabla_comparativa
+```
+
+Aún ajustando estadísticamente por la edad del paciente, la presencia de diabetes complicada se mantiene como un factor de riesgo independiente y significativo (IRR = 1.10; p = 0.004) para prolongar los días de hospitalización por COVID-19.
+
+**Tabla 1 Epidemiológica Basal** Este bloque cruza el perfil clínico de los pacientes según si fallecieron o no, calculando medias, porcentajes y pruebas de hipótesis (valores p) automáticamente con `gtsummary`. Debe insertarse justo después de la sección de "Cargando los datos".
+
+```{r}
+tabla_basal <- datos_covid |>
+  select(Edad, diabetes_mell_complicada, severidad, desenla_fallecido) |>
+  tbl_summary(
+    by = desenla_fallecido,
+    statistic = list(all_continuous() ~ "{mean} ({sd})",
+                     all_categorical() ~ "{n} ({p}%)"),
+    missing = "no",
+    label = list(Edad ~ "Edad (años)", 
+                 diabetes_mell_complicada ~ "Diabetes Complicada",
+                 severidad ~ "Severidad de ingreso")
+  ) |>
+  add_p(pvalue_fun = ~ style_pvalue(.x, digits = 3)) |> 
+  add_overall() |>
+  modify_header(label ~ "**Variable Clínica**") |>
+  modify_spanning_header(c("stat_1", "stat_2") ~ "**Mortalidad por COVID-19**") |>
+  modify_caption("**Tabla 1. Perfil basal de la cohorte**")
+
+tabla_basal
+```
+
+**Forest Plot de Mortalidad (Odds Ratio)**
+Este gráfico visualiza la magnitud del riesgo de la regresión logística. La línea vertical roja marca el efecto nulo (OR = 1). Debe insertarse al final de la sección 1 (Regresión Logística Binaria).
+
+```{r}
+library(broom)
+```
+
+```{r}
+# Ajuste del modelo logístico multivariado
+modelo_log_multi <- glm(fallecido ~ diab_comp + Edad, family = binomial, data = datos_log)
+```
+
+```{r}
+#Extracción de datos y renderizado del gráfico
+resultados_or <- tidy(modelo_log_multi, exponentiate = TRUE, conf.int = TRUE) |>
+  filter(term != "(Intercept)") |>
+  mutate(term = dplyr::recode(term, 
+                              "diab_compSí" = "Diabetes Complicada", 
+                              "Edad" = "Edad Biológica"))
+
+ggplot(resultados_or, aes(x = estimate, y = term)) +
+  geom_vline(xintercept = 1, linetype = "dashed", color = "#c0392b", linewidth = 1.2) +
+  geom_point(size = 4, color = "#2c3e50") +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2, color = "#2c3e50", linewidth = 1) +
+  labs(title = "Forest Plot: Predictores de Mortalidad por COVID-19",
+       x = "Odds Ratio (OR) Ajustado", y = "Factor Clínico") +
+  theme_minimal() +
+  theme(text = element_text(size = 12, face = "bold"),
+        panel.grid.minor = element_blank())
+```

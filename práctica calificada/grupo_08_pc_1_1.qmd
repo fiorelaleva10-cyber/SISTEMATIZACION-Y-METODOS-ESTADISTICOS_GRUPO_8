@@ -1,0 +1,189 @@
+---
+title: "Covid - 19 y diabetes"
+author: "Loayza Salhuana Milagros Esther"
+format: html
+editor: visual
+---
+
+```{r}
+covid19diabetes <- read.csv(
+  here::here("data", "covid_19_diabetes.csv"),
+  check.names = FALSE
+)
+```
+
+Practica calificada 1
+
+## 1. Cálculo de media, mediana y desviación estánda
+
+```{r}
+Datos <- covid19diabetes$duraci_hospita_diaz
+
+Media <- mean(Datos)
+Mediana <- median(Datos)
+Desviacion <- sd(Datos)
+
+print(Media)
+print(Mediana)
+print(Desviacion)
+ 
+```
+
+## 2. Crear un dataframe y seleccionar una columna
+
+```{r}
+nombres <- c("Ana", "Luis", "Pedro")
+edades <- c(20, 25, 30)
+
+df <- data.frame(nombres, edades)
+
+columna_edades <- df$edades
+
+print(columna_edades)
+```
+
+## 3. Filtrar valores mayores que 10
+
+```{r}
+x <- c(5, 12, 8, 15)
+
+mayores_10 <- x[x > 10]
+
+print(mayores_10)
+```
+
+## 4. Números aleatorios y varianza
+
+```{r}
+aleatorios <- sample(1:100, 20, replace = TRUE)
+
+varianza <- var(aleatorios)
+
+print(varianza)
+```
+
+## 5. Gráfico simple
+
+```{r}
+valores <- c(10, 20, 15, 25)
+
+plot(valores, type = "o", col = "blue", lwd = 2)
+```
+
+## 6. Fórmulas estadísticas
+
+```{r}
+Media <- mean(Datos)
+print(Media)
+```
+
+```{r}
+Mediana <- median(Datos)
+print(Mediana)
+```
+
+```{r}
+Moda <- table(Datos)
+print(Moda)
+```
+
+```{r}
+Rango <- max(Datos) - min(Datos)
+print(Rango)
+```
+
+```{r}
+Varianza <- var(Datos)
+print(Varianza)
+```
+
+```{r}
+Desviacion <- sd(Datos)
+print(Desviacion)
+```
+
+```{r}
+Coeficiente_variacion <- (sd(Datos) / mean(Datos)) * 100
+print(Coeficiente_variacion)
+```
+
+```{r}
+Q1 <- quantile(Datos, .25)
+print(Q1)
+```
+
+```{r}
+Mediana_P50 <- quantile(Datos, .50)
+print(Mediana_P50)
+```
+
+```{r}
+Q3 <- quantile(Datos, .75)
+print(Q3)
+```
+
+```{r}
+RIC <- IQR(Datos)
+print(RIC)
+```
+
+```{r}
+Percentil <- quantile(Datos, .90)
+print(Percentil)
+```
+
+```{r}
+Asimetria <- mean((Datos - mean(Datos))^3) / sd(Datos)^3
+print(Asimetria)
+```
+
+```{r}
+Curtosis <- mean((Datos - mean(Datos))^4) / sd(Datos)^4
+print(Curtosis)
+```
+
+## Uso e instalación de paquetes
+
+El paquete rio permite importar y exportar datos en diferentes formatosde archivo.
+
+```{r}
+library(rio)
+```
+
+```{r}
+# Instalación del paquete
+# install.packages("rio")
+
+# Activación del paquete
+library(rio)
+```
+
+El paquete ggplot2 permite crear graficos para visualizar y analizar los datos.
+
+```{r}
+# Instalación del paquete
+# install.packages("ggplot2")
+
+# Activación del paquete
+library(ggplot2)
+```
+
+El paquete dplyr permite seleccionar, filtrar y manipular datos de una base de datos.
+
+```{r}
+# Instalación del paquete
+# install.packages("dplyr")
+
+# Activación del paquete
+library(dplyr)
+```
+
+El pauqte psych permite realizar analisis estadisticos y obtener medidas descriptivas de los datos.
+
+```{r}
+# Instalación del paquete
+# install.packages("psych")
+
+# Activación del paquete
+library(psych)
+```

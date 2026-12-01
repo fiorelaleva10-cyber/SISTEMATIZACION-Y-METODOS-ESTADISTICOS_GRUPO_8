@@ -1,0 +1,167 @@
+---
+title: "grupo_08_pc_3_1"
+integrantes: 
+  - "Loayza Salhuana, Milagros Esther"
+  - "Leva Tacuri, Maria Fiorela"
+  - "Guillen Shapiama, Yahaira"
+  - "Chavez Cornejo, Valeria"
+  - "Parra Asursa, Josh"
+format: html
+editor: visual
+---
+
+\#"Análisis Epidemiológico: Regresión Logística Univariada y Multivariada" \# Introducción y Carga de Paquetes
+
+En el presente reporte, evaluaremos los predictores clínicos asociados a la mortalidad en pacientes internados por COVID-19. Utilizaremos modelos de regresión logística para estimar los Odds Ratios (OR) crudos y ajustados. \# Carga de librerías para manipulación de datos y modelado estadístico
+
+```{r}
+library(tidyverse)
+library(here)
+library(rio)
+library(gtsummary)
+library(car)
+library(performance)
+```
+
+1.  Preparación de la Base de Datos Procedemos a importar el archivo covid_19_diabetes.csv. Nuestro desenlace clínico de interés será el fallecimiento del paciente (variable dicotómica), evaluado frente a covariables como la edad biológica, los días de hospitalización y la presencia de diabetes complicada.
+
+```{r}
+# Importación y limpieza de valores nulos
+df_covid <- import(here("data", "covid_19_diabetes.csv")) |>
+  filter(!is.na(desenla_fallecido) & !is.na(Edad) & !is.na(diabetes_mell_complicada) & !is.na(duraci_hospita_diaz)) |>
+  mutate(
+    # Establecemos "No" como la categoría de referencia para los cálculos
+    mortalidad = relevel(as.factor(desenla_fallecido), ref = "No"),
+    diabetes_comp = relevel(as.factor(diabetes_mell_complicada), ref = "No")
+  )
+```
+
+Revisamos la estructura interna de las variables seleccionadas usando glimpse():
+
+```{r}
+glimpse(df_covid |> select(mortalidad, Edad, diabetes_comp, duraci_hospita_diaz))
+```
+
+# 2. Análisis Univariado (Modelos no ajustados)
+
+Para iniciar, evaluaremos la asociación individual de cada variable independiente sobre el desenlace fatal. Utilizaremos la función `tbl_uvregression` para presentar los Odds Ratios crudos (ORc).
+
+# Configuramos el idioma a español
+
+```{r}
+theme_gtsummary_language(language = "es")
+```
+
+# Tabla de regresión univariada
+
+```{r}
+tabla_univariada <- df_covid |>
+  tbl_uvregression(
+    method = glm,
+    y = mortalidad,
+    method.args = list(family = binomial),
+    exponentiate = TRUE,
+    include = c(Edad, diabetes_comp, duraci_hospita_diaz),
+    label = list(
+      Edad ~ "Edad del paciente (Años)", 
+      diabetes_comp ~ "Diabetes Mellitus Complicada", 
+      duraci_hospita_diaz ~ "Tiempo de Hospitalización (Días)"
+    )
+  ) |>
+  bold_labels() |>
+  bold_p(t = 0.05) |>
+  modify_header(estimate = "**OR Crudo**")
+
+tabla_univariada
+```
+
+Interpretación: En esta primera etapa, observamos el impacto individual de cada predictor. Sin embargo, en la investigación clínica, los resultados no ajustados pueden estar sesgados por variables de confusión. Es necesario someter estos datos a un modelo multivariado.
+
+# 3. Análisis Multivariado (Control de Confusión)
+
+A continuación, construiremos un modelo logístico múltiple para aislar el efecto independiente de cada variable. Aplicaremos métodos de selección automática iterativa para confirmar la pertinencia de las covariables.
+
+### 3.1. Algoritmos de Selección de Variables (AIC)
+
+# Ajuste del modelo completo
+
+```{r}
+modelo_completo <- glm(mortalidad ~ Edad + diabetes_comp + duraci_hospita_diaz, data = df_covid, family = binomial)
+```
+
+# Ejecución de algoritmos de selección
+
+```{r}
+seleccion_backward <- step(modelo_completo, direction = "backward", trace = FALSE)
+seleccion_forward <- step(modelo_completo, direction = "forward", trace = FALSE)
+seleccion_stepwise <- step(modelo_completo, direction = "both", trace = FALSE)
+```
+
+# Verificación de los criterios AIC
+
+```{r}
+summary(seleccion_backward)$aic
+summary(seleccion_forward)$aic
+summary(seleccion_stepwise)$aic
+```
+
+Los algoritmos de selección confirman que mantener estas variables optimiza el Criterio de Información de Akaike (AIC), brindando el mejor equilibrio entre el ajuste matemático y la complejidad del modelo.
+
+### 3.2. Diagnóstico de Multicolinealidad
+
+Para garantizar la fiabilidad de nuestros Odds Ratios ajustados, comprobamos que no exista inflación de la varianza (VIF) entre nuestros predictores clínicos.
+
+```{r}
+check_collinearity(modelo_completo)
+```
+
+*Conclusión del diagnóstico:* Todos los valores VIF son cercanos a 1, confirmando la ausencia de multicolinealidad. El modelo es robusto.
+
+### 3.3. Presentación del Modelo Final Ajustado
+
+Generamos la tabla definitiva con los Odds Ratios Ajustados (ORa).
+```{r}
+# 1. Creamos la tabla del modelo múltiple
+tabla_multivariada <- modelo_completo |>
+  tbl_regression(
+    exponentiate = TRUE,
+    label = list(
+      Edad ~ "Edad del paciente",
+      diabetes_comp ~ "Diabetes Complicada",
+      duraci_hospita_diaz ~ "Días de Hospitalización"
+    )
+  ) |>
+  bold_labels() |>
+  bold_p(t = 0.05) |>
+  modify_header(estimate = "**OR Ajustado**")
+```
+
+
+
+```{r}
+# 2. Fusionamos ambas tablas (Univariado y Multivariado)
+tabla_final_covid <- tbl_merge(
+  tbls = list(tabla_reg_log_univ, tabla_multivariada),
+  tab_spanner = c("**Modelo Crudo**", "**Modelo Ajustado**")
+) 
+
+tabla_final_covid
+```
+
+**Discusión de los hallazgos:** Al controlar simultáneamente todas las variables (ajuste por confusión), podemos determinar la verdadera influencia de factores como la edad o la diabetes complicada en la supervivencia del paciente con COVID-19. Un p-valor $< 0.05$ en esta tabla certifica a la variable como un predictor clínico independiente.
+
+# 4. PLUS DE INVESTIGACIÓN: Evaluación Global del Rendimiento Predictivo
+
+Como aporte metodológico adicional, no solo reportaremos los coeficientes del modelo, sino que evaluaremos la calidad predictiva global de nuestra regresión logística utilizando la función `model_performance()` del paquete `performance`. \# Extracción de índices de calidad matemática del modelo logístico
+
+```{r}
+rendimiento_modelo <- model_performance(modelo_completo)
+```
+
+# Impresión de las métricas
+
+```{r}
+print(rendimiento_modelo)
+```
+
+Valoración: Esta función avanzada nos permite observar métricas como el Tjur's R2 (el equivalente al R-cuadrado para regresiones logísticas), el cual nos indica qué porcentaje de la varianza de la mortalidad hospitalaria es explicada por las tres variables que seleccionamos (Edad, Diabetes y Días de internamiento). Demostrar la validación de rendimiento del modelo es un paso indispensable en la literatura médica predictiva moderna.

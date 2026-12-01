@@ -1,0 +1,45 @@
+---
+title: "Grupo08_Pc_1_2"
+author: 
+  - "Guillen Shapiama Yahaira"
+  - "Leva Tacuri Maria"
+  - "Loayza Salhuana Milagros"
+  - "Chavez Cornejo Valeria"
+  - "Parra Asursa, Josh"
+format: html
+---
+
+# PRACTICA CALIFICADA 2
+```{r}
+# 6.1 Calcular media, mediana y desviación estándar
+datos <- c(12, 18, 22, 25, 30)
+media <- mean(datos)
+mediana <- median(datos)
+desviacion <- sd(datos)
+
+print(media)
+print(mediana)
+print(desviacion)
+
+# 6.2 Crear un data frame y seleccionar una columna
+nombres <- c("Ana", "Luis", "Pedro", "Maria")
+edades <- c(20, 22, 19, 24)
+df <- data.frame(nombres, edades)
+
+columna_edades <- df$edades
+print(columna_edades)
+
+# 6.3 Filtrar valores mayores a un número
+x <- c(5, 12, 8, 15, 3, 20)
+mayores_10 <- x[x > 10]
+print(mayores_10)
+
+# 6.4 Generar números aleatorios y calcular su varianza
+aleatorios <- runif(20, min = 1, max = 50)
+varianza <- var(aleatorios)
+print(varianza)
+
+# 6.5 Gráficos simples
+valores <- c(5, 10, 15, 20, 25)
+plot(valores, type = "l", col = "blue", lwd = 2)
+```

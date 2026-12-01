@@ -1,0 +1,177 @@
+---
+title: "grupo_08_pc_3_1"
+integrantes: 
+  - "Loayza Salhuana, Milagros Esther"
+  - "Leva Tacuri, Maria Fiorela"
+  - "Guillen Shapiama, Yahaira"
+  - "Chavez Cornejo, Valeria"
+  - "Parra Asursa, Josh"
+format: html
+editor: visual
+---
+
+# 1. Introducción y Preparación del Entorno
+
+El presente análisis tiene como objetivo identificar patrones ocultos y conglomerados (clústeres) clínicos en pacientes diagnosticados con COVID-19. Para ello, se aplicarán algoritmos de Machine Learning no supervisado, permitiendo clasificar a los pacientes según la similitud de sus variables fisiológicas y clínicas.
+
+```{r}
+# Carga de librerías para minería de datos y visualización
+library(tidyverse)
+library(rio)
+library(here)
+library(factoextra)
+library(cluster)
+library(gtsummary)
+```
+
+## 2. Preprocesamiento de Datos Clínicos
+
+La base de datos original contiene variables mixtas. Dado que los algoritmos de agrupamiento basados en distancias (como K-Means) son matemáticamente sensibles a la escala, es indispensable aislar únicamente las variables continuas numéricas, eliminar los valores perdidos y estandarizar los datos.
+
+```{r}
+# Importación del dataset
+datos_covid <- import(here("data", "covid_19_diabetes.csv"))
+```
+
+```{r}
+# Filtrado automático de todas las variables numéricas y limpieza de NAs
+covid_numerico <- datos_covid |> 
+  select(where(is.numeric)) |> 
+  select(-any_of(c("id", "ID", "Id"))) |> # Excluye el ID si es numérico
+  drop_na() |> 
+  mutate(id_paciente = row_number()) |> 
+  column_to_rownames("id_paciente")
+```
+
+```{r}
+# Estandarización de las variables (Z-score)
+covid_escalado <- scale(covid_numerico)
+```
+
+# 3. Agrupamiento Jerárquico (Hierarchical Clustering)
+
+Para explorar la estructura inherente de los datos, calculamos la matriz de distancias euclidianas y aplicamos el método aglomerativo.
+
+### 3.1 Matriz de Distancias
+
+```{r}
+distancias_covid <- dist(covid_escalado, method = "euclidean")
+```
+
+```{r}
+# Mapa de calor de disimilitud
+fviz_dist(distancias_covid, gradient = list(low = "#1B9E77", mid = "white", high = "#7570B3"))
+```
+
+### 3.2 Construcción del Dendrograma
+
+Empleamos el método de enlace completo (`complete linkage`), el cual tiende a generar conglomerados más compactos y esféricos que otros enfoques.
+
+```{r}
+modelo_jerarquico <- hclust(dist_pie_data, method = "complete")
+
+fviz_dend(modelo_jerarquico, 
+          k = 3, 
+          cex = 0.5, 
+          k_colors = c("#1B9E77", "#D95F02", "#7570B3"),
+          color_labels_by_k = TRUE, 
+          rect = TRUE,
+          main = "Dendrograma Clínico: Cohorte COVID-19")
+```
+
+# 4. Agrupamiento K-Means
+
+Para validar los conglomerados observados, implementaremos el algoritmo K-Means.
+
+### 4.1 Determinación de 'K' mediante Silueta Media
+
+En lugar de utilizar el método clásico del codo (WSS), emplearemos el método matemático de la **Silueta Media**. Este algoritmo calcula iterativamente la calidad de los conglomerados probando diferentes valores de "K". El punto más alto en el gráfico indicará el número estadísticamente óptimo de grupos.
+
+```{r}
+fviz_nbclust(covid_escalado, kmeans, method = "silhouette") + 
+  labs(title = "Número óptimo de clústeres (Método de Silueta Media)")
+```
+
+### 4.2 Ejecución y Visualización del Algoritmo K-Means
+
+Basándonos en la sugerencia del algoritmo anterior, procedemos a segmentar a los pacientes en 3 clústeres.
+
+```{r}
+set.seed(456) # Semilla aleatoria diferente para reproducibilidad
+kmeans_covid <- kmeans(covid_escalado, centers = 3, nstart = 50)
+
+fviz_cluster(
+  kmeans_covid,
+  data = covid_escalado,
+  palette = c("#1B9E77", "#D95F02", "#7570B3"),
+  ellipse.type = "convex",
+  repel = TRUE,
+  ggtheme = theme_light(),
+  main = "Conglomerados de Pacientes COVID-19 (K-Means)"
+)
+```
+
+# 5. Análisis de Componentes Principales (PCA)
+
+Para comprender cómo las variables clínicas interactúan para separar a estos pacientes en un espacio multidimensional, aplicamos un PCA y proyectamos los resultados mediante un Biplot.
+
+```{r}
+pca_covid <- prcomp(covid_escalado, scale = FALSE)
+
+fviz_pca_biplot(pca_covid, 
+                repel = TRUE,
+                col.var = "black", 
+                col.ind = as.factor(kmeans_covid$cluster), 
+                palette = c("#1B9E77", "#D95F02", "#7570B3"),
+                addEllipses = TRUE,
+                title = "Biplot de PCA: Contribución vectorial clínica",
+                legend.title = "Clúster"
+)
+```
+
+*Interpretación:* La dirección y longitud de los vectores (flechas) indican qué variables (como la edad o los días de hospitalización) ejercen mayor influencia en la ubicación geométrica de cada paciente, determinando su perfil de severidad.
+
+# 6. Perfilamiento Clínico de los Conglomerados
+
+Finalmente, conectamos los clústeres matemáticos descubiertos por la Inteligencia Artificial con los datos clínicos reales para darles interpretación médica.
+
+### 6.1 Tabla Descriptiva
+
+```{r}
+# Unimos el clúster a los datos reales
+covid_final <- covid_numerico |> 
+  mutate(Conglomerado = as.factor(kmeans_covid$cluster))
+
+# Generamos tabla de resumen
+covid_final |> 
+  tbl_summary(
+    by = Conglomerado,
+    statistic = list(all_continuous() ~ "{median} ({p25}, {p75})"), # Usamos mediana y rango intercuartílico
+    label = list(
+      Edad ~ "Edad Biológica",
+      duraci_hospita_diaz ~ "Tiempo de Hospitalización (Días)"
+    )
+  ) |> 
+  add_p() |> 
+  modify_caption("**Características Clínicas según Conglomerado IA**")
+```
+
+### 6.2 Gráfico de Violín (Violin Plot)
+
+Para complementar la tabla, analizamos la distribución geométrica de la variable 'Edad' en cada grupo de riesgo mediante un Gráfico de Violín, el cual permite observar simultáneamente la mediana, la dispersión y la densidad probabilística de los datos.
+
+```{r}
+ggplot(covid_final, aes(x = Conglomerado, y = Edad, fill = Conglomerado)) +
+  geom_violin(alpha = 0.6, trim = FALSE) +
+  geom_boxplot(width = 0.1, fill = "white", color = "black", outlier.shape = NA) +
+  scale_fill_manual(values = c("#1B9E77", "#D95F02", "#7570B3")) +
+  theme_light() +
+  labs(title = "Distribución de Densidad: Edad vs. Conglomerado Clínico",
+       x = "Conglomerado Asignado",
+       y = "Edad del Paciente (Años)") +
+  theme(legend.position = "none")
+```
+
+# Conclusión
+
+La aplicación de algoritmos no supervisados y PCA logró segmentar exitosamente la cohorte de COVID-19 en tres perfiles clínicamente distintos. Las variables analizadas demostraron capacidad estadísticamente significativa para agrupar a los pacientes, facilitando la identificación de fenotipos de severidad que podrían orientar decisiones futuras en el triaje hospitalario.

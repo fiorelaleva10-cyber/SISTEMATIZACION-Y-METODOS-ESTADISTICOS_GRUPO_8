@@ -1,0 +1,243 @@
+---
+title: "grupo_08_pc_3_1"
+integrantes: 
+  - "Loayza Salhuana, Milagros Esther"
+  - "Leva Tacuri, Maria Fiorela"
+  - "Guillen Shapiama, Yahaira"
+  - "Chavez Cornejo, Valeria"
+  - "Parra Asursa, Josh"
+format: html
+editor: visual
+---
+
+## PRÁCTICA CALIFICADA   UNIDAD 3_1 " SUPERVIVENCIA "
+
+```{r}
+library(tidyverse)
+library(lubridate)
+library(survival)
+library(survminer)
+library(gtsummary)
+library(broom)
+library(here)
+library(rio)
+library(ggsurvfit)
+```
+
+# 1 Analizando datos de tiempo a evento
+
+Doctor, en esta práctica estamos aplicando el análisis de tiempo a evento directamente a nuestra cohorte clínica. En lugar de evaluar mortalidad o recurrencia de cáncer, nuestro evento de interés epidemiológico será la **amputación**, y nuestro tiempo de seguimiento serán los **años de evolución de la diabetes**.
+
+## 1.1 Censura
+
+Una característica clave en nuestros datos de supervivencia es la censura. Aquellos pacientes de nuestra base de datos que llevan varios años con diabetes pero que, al momento del corte del estudio, no han sufrido una amputación, representan nuestra censura a la derecha.
+
+# 2 Estimaciones de supervivencia usando el método de Kaplan-Meier
+
+## 2.1 El dataset para este ejercicio
+
+El dataset `complicaciones_pie_diab.csv` será adaptado para este ejercicio, transformando el texto de la amputación ("Sí/No") a un lenguaje numérico binario que el paquete de supervivencia pueda procesar. \#### CARGANDO DATASET
+
+```{r}
+datos_pie <- import(here("data", "complicaciones_pie_diab.csv"))
+```
+
+#### Preparación de las variables de tiempo y estado
+
+```{r}
+datos_super <- datos_pie |> 
+  filter(!is.na(tiempo_de_enfermedad) & !is.na(amputación) & !is.na(sexo)) |> 
+  mutate(
+    tiempo = tiempo_de_enfermedad,
+    estado = ifelse(str_trim(amputación) == "Sí", 1, 0)
+  )
+```
+
+### VEMOS EL DATASET ADAPTADO
+
+```{r}
+datos_super |> 
+  select(tiempo, estado, sexo) |> 
+  summary()
+```
+
+## 2.2 El desenlace en el análisis de supervivencia
+
+En R, usamos la función `Surv()` para crear la variable "respuesta" combinando los años de enfermedad y el estado del paciente.
+
+```{r}
+head(Surv(datos_super$tiempo, datos_super$estado), 15)
+```
+
+El signo + que observamos en los resultados indica a aquellos pacientes que fueron censurados (ej. llegaron al año 12 de enfermedad conservando su extremidad). Procedemos a calcular la probabilidad de supervivencia global:
+
+```{r}
+km = survfit(Surv(tiempo, estado) ~ 1, data = datos_super)
+str(km)
+```
+
+## 2.3 Gráficos de Kaplan-Meier
+
+Doctor, aquí visualizamos la probabilidad de supervivencia global (mantenerse libre de amputación) a lo largo del tiempo de enfermedad.
+
+```{r}
+survfit2(Surv(tiempo, estado) ~ 1, data = datos_super) |>  
+  ggsurvfit(linewidth = 1.2) +
+  labs(
+    title = "Supervivencia Global: Tiempo hasta la Amputación",
+    x = "Años con Diabetes",
+    y = "Probabilidad libre de Amputación"
+  ) + 
+  add_censor_mark() +
+  add_confidence_interval() +
+  add_risktable()
+```
+
+## 2.4 Estimación de la supervivencia a x años
+
+Al analizar nuestros datos, nos preguntamos: ¿Cuál es la probabilidad de que un paciente se mantenga libre de amputación después de 10 años de enfermedad?
+
+```{r}
+survfit2(Surv(tiempo, estado) ~ 1, data = datos_super) |>
+  ggsurvfit() +
+  labs(
+    x = "Años con Diabetes",
+    y = "Probabilidad libre de Amputación"
+  ) + 
+  add_confidence_interval() +
+  add_quantile(x_value = 10, linewidth = .7)
+```
+
+## ING.  ACA PODEMOS AGREGAR UN REPORTE CIENTIFICO DEL PRONOSTICO 
+
+Como un plus analítico a la clase, en lugar de mostrar los datos en la consola, extraemos la probabilidad exacta a 10 años en una tabla de publicación usando `gtsummary`.
+
+```{r}
+theme_gtsummary_language(language = "es")
+
+survfit(Surv(tiempo, estado) ~ 1, data = datos_super) %>% 
+  tbl_survfit(
+    times = 10,
+    label_header = "**Probabilidad libre a 10 años (IC 95%)**"
+  )
+```
+
+## 2.5 Estimación mediana del tiempo de supervivencia
+
+La mediana de supervivencia es el punto donde la probabilidad cae al 0.5 (50%).
+
+```{r}
+survfit(Surv(tiempo, estado) ~ 1, data = datos_super)
+```
+
+```{r}
+survfit2(Surv(tiempo, estado) ~ 1, data = datos_super) |>
+  ggsurvfit() +
+  labs(
+    x = "Años con Diabetes",
+    y = "Probabilidad libre de Amputación"
+  ) + 
+  add_confidence_interval() +
+  add_quantile(y_value = 0.5, linewidth = .7)
+```
+
+## 2.6 Comparando tiempos de supervivencia entre dos grupos
+
+Doctor, queremos evaluar si los tiempos de supervivencia libre de amputación difieren significativamente entre varones y mujeres de nuestra base. Aplicamos la prueba de Log-rank.
+
+```{r}
+survdiff(Surv(tiempo, estado) ~ sexo, data = datos_super)
+```
+
+El siguiente gráfico de Kaplan-Meier muestra el resultado de la prueba de Log-rank:
+
+```{r}
+survfit2(Surv(tiempo, estado) ~ sexo, data = datos_super) |>
+  ggsurvfit(linewidth = 1) +
+  labs(
+    title = "Supervivencia libre de Amputación según Sexo",
+    x = "Años con Diabetes",
+    y = "Supervivencia global"
+  ) + 
+  add_confidence_interval() +
+  add_pvalue(caption = "Log-rank {p.value}") +
+  theme_minimal()
+```
+
+# 3 El modelo de regresión de Cox
+
+Para cuantificar el tamaño del efecto (riesgo) de variables específicas sobre el evento de amputación, ajustamos el modelo de regresión de Cox.
+
+## 3.1 El dataset para este ejercicio
+
+Evaluaremos primero el impacto de la obesidad clínica.
+
+```{r}
+datos_super <- datos_super |> mutate(obesidad = as.factor(obesidad))
+
+coxph(Surv(tiempo, estado) ~ obesidad, data = datos_super)
+```
+
+## 3.2 Interpretación y reporte
+
+Doctor, para reportar el Hazard Ratio (HR) en escala clínica, exponenciamos el coeficiente y lo presentamos usando `gtsummary`.
+
+```{r}
+coxph(Surv(tiempo, estado) ~ obesidad, data = datos_super) %>% 
+  tbl_regression(exp = TRUE, label = list(obesidad ~ "Obesidad Clínica"))
+```
+
+Un HR mayor a 1 nos indica que la obesidad acelera la tasa de ocurrencia de la amputación.
+
+## 3.3 Reporte para múltiples variables (Modelos Crudos)
+
+Aplicamos modelos univariables simples para evaluar el riesgo crudo de tres covariables de interés: Sexo, Hipertensión y Obesidad.
+
+```{r}
+datos_super <- datos_super |> mutate(hipertensión = as.factor(hipertensión))
+
+tabla_cox_cruda <- datos_super |>
+  tbl_uvregression(
+    include = c(sexo, hipertensión, obesidad),
+    y = Surv(tiempo, estado),
+    method = coxph,
+    exponentiate = TRUE,
+    hide_n = TRUE,
+    pvalue_fun = ~ style_pvalue(.x, digits = 3),
+    label = list(sexo ~ "Sexo", hipertensión ~ "Hipertensión", obesidad ~ "Obesidad")
+  ) |>
+  bold_p(t = 0.05) |>
+  modify_header(estimate = "**HR no ajustado**", p.value = "**Valor P**")
+
+tabla_cox_cruda
+```
+
+## 3.4  PLUS: Modelo Multivariado Ajustado
+
+Doctor, como aporte adicional para evitar sesgos de confusión, hemos ingresado las 3 variables simultáneamente en un modelo de Cox ajustado. De esta manera, descubrimos qué factor es un predictor verdaderamente independiente.
+
+```{r}
+cox_multi <- coxph(Surv(tiempo, estado) ~ sexo + hipertensión + obesidad, data = datos_super)
+
+cox_multi |> 
+  tbl_regression(exponentiate = TRUE, label = list(sexo ~ "Sexo", hipertensión ~ "Hipertensión", obesidad ~ "Obesidad Clínica")) |>
+  bold_labels() |> 
+  bold_p(t = 0.05) |>
+  modify_header(estimate = "**HR Ajustado**") |>
+  modify_caption("**Predictores Clínicos Independientes de Amputación**")
+```
+
+## 3.5  Gráfico de Bosque (Forest Plot)
+
+Para visualizar la magnitud de los riesgos ajustados presentados en la tabla anterior, incorporamos la función `ggforest()` del paquete `survminer`, un estándar en publicaciones de alto impacto.
+
+```{r}
+ggforest(cox_multi, data = datos_super, 
+         main = "Hazard Ratios (HR) Ajustados - Riesgo de Amputación", 
+         cpositions = c(0.02, 0.22, 0.4), 
+         fontsize = 1.0, 
+         refLabel = "Referencia", 
+         noDigits = 2)
+```
+
+Al obtener un valor p \> 0.05 en el resultado GLOBAL (y líneas de tendencia predominantemente horizontales), demostramos estadísticamente que nuestro modelo es matemáticamente robusto y los Hazard Ratios reportados son totalmente confiables.

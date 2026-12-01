@@ -1,0 +1,267 @@
+```         
+)
+```
+
+---
+title: "grupo_08_pc_2_2"
+integrantes: 
+  - "Loayza Salhuana, Milagros Esther"
+  - "Leva Tacuri, Maria Fiorela"
+  - "Guillen Shapiama, Yahaira"
+  - "Chavez Cornejo, Valeria"
+  - "Parra Asursa, Josh"
+format: html
+editor: visual
+---
+
+# **PRÁCTICA CALIFICADA 4 (PC_2_2): ANÁLISIS EPIDEMIOLÓGICO COVID-19**
+
+En el presente informe clínico, evaluaremos la base de datos `covid_19_diabetes.csv`, compuesta por una cohorte de 686 pacientes. Aplicaremos pruebas de bondad de ajuste, tablas de contingencia y modelos de regresión lineal para identificar predictores de severidad en la infección.
+
+**1. Importación y Preparación de Datos**
+
+Cargamos las librerías necesarias y nuestra matriz de datos, transformando las variables de texto a factores para su correcto análisis estadístico.
+
+```{r}
+library(here)
+library(rio)
+library(tidyverse)
+library(knitr)
+library(ggplot2)
+
+```
+
+```{r}
+datos_covid <- import(here("data", "covid_19_diabetes.csv")) |>
+  mutate_if(is.character, as.factor)
+```
+
+```{r}
+str(datos_covid)
+```
+
+## FASE I: ANÁLISIS NO PARAMÉTRICO (CHI-CUADRADO)
+
+## A. Prueba de Bondad de Ajuste
+
+**Planteamiento del problema:**
+
+A partir de la saturación de oxígeno (`Saturación_O2`), categorizaremos a los pacientes en tres niveles de gravedad: Hipoxia Severa, Hipoxia Leve y Normal. Evaluaremos si esta cohorte se distribuye según el modelo teórico de ingreso hospitalario esperado: 25% Hipoxia Severa, 25% Hipoxia Leve y 50% Normal.
+
+**1) Hipótesis:**
+
+- $H_0$: La distribución del estado respiratorio se ajusta a las proporciones teóricas (25%, 25%, 50%).
+
+- $H_1$: La distribución observada difiere significativamente de las proporciones teóricas.
+
+**2) Creación de Variable y Frecuencias**
+
+```{r}
+datos_covid <- datos_covid |>
+  filter(!is.na(Saturación_O2)) |>
+  mutate(estado_respiratorio = case_when(
+    Saturación_O2 < 90 ~ "Hipoxia_Severa",
+    Saturación_O2 >= 90 & Saturación_O2 < 95 ~ "Hipoxia_Leve",
+    Saturación_O2 >= 95 ~ "Normal"
+  )) |>
+  mutate(estado_respiratorio = factor(estado_respiratorio, 
+                                      levels = c("Hipoxia_Severa", "Hipoxia_Leve", "Normal")))
+
+table(datos_covid$estado_respiratorio)
+```
+
+## 3. Comparación Observado vs. Esperado
+
+```{r}
+tabla_comparacion <- data.frame(
+  Estado = c("Hipoxia Severa", "Hipoxia Leve", "Normal", "Total"),
+  Observado = c(183, 147, 356, 686),
+  Esperado = c(171.5, 171.5, 343.0, 686)
+)
+kable(tabla_comparacion, align = "c")
+```
+
+## 3. Ejecución Computacional de la Prueba
+
+```{r}
+tabla_ajuste <- table(datos_covid$estado_respiratorio)
+observados <- c(tabla_ajuste["Hipoxia_Severa"], tabla_ajuste["Hipoxia_Leve"], tabla_ajuste["Normal"])
+proporciones <- c(0.25, 0.25, 0.50)
+
+resultado_ajuste <- chisq.test(x = observados, p = proporciones)
+print(resultado_ajuste)
+```
+
+Cálculo de la frecuencia esperada:
+
+- $686 * 0.25 = 171.5$
+
+- $686 * 0.25 = 171.5$
+
+- $686 * 0.50 = 343.0$
+
+**4) Desarrollo Matemático del Chi-Cuadrado**
+
+\$$\chi^2 = \sum \frac{(O_i - E_i)^2}{E_i}$
+
+**Tabla Resumen de Componentes:**
+
+|                |         |         |         |            |              |
+|----------------|---------|---------|---------|------------|--------------|
+| **Categoría**  | **O**   | **E**   | **O-E** | **(O-E)²** | **(O-E)²/E** |
+| Hipoxia Severa | 183     | 171.5   | 11.5    | 132.25     | 0.77         |
+| Hipoxia Leve   | 147     | 171.5   | -24.5   | 600.25     | 3.50         |
+| Normal         | 356     | 343.0   | 13.0    | 169.00     | 0.49         |
+| **Total**      | **686** | **686** |         |            | **4.76**     |
+
+El valor de **Chi-cuadrado calculado es 4.76**.
+
+**5) Valor Crítico y Grados de Libertad**
+
+Fórmula: $gl = k - 1 \rightarrow 3 - 1 = 2$
+
+Considerando un nivel de significancia de $\alpha = 0.05$ y 2 grados de libertad, el valor crítico en la tabla es **5.991**.
+
+**6) Ejecución Computacional de la Prueba**
+
+```{r}
+# Ordenar las categorías observadas
+observados <- c(
+  Hipoxia_Severa = tabla_ajuste["Hipoxia_Severa"],
+  Hipoxia_Leve = tabla_ajuste["Hipoxia_Leve"],
+  Normal = tabla_ajuste["Normal"]
+)
+
+# Proporciones teóricas esperadas
+proporciones <- c(0.25, 0.25, 0.50)
+
+# Prueba Chi-cuadrado de bondad de ajuste
+resultado <- chisq.test(x = observados, p = proporciones)
+
+# Mostrar resultado del estadístico y p-valor
+resultado
+```
+
+### 7) Regla de decisión
+
+**7.1 Mediante el valor crítico de Chi-cuadrado:**
+
+- Si $4.763 > 5.991$, se rechaza $H_0$.
+
+- Si $4.763 \le 5.991$, no se rechaza $H_0$.
+
+  *(Decisión: Como 4.763 es menor, NO se rechaza* $H_0$)
+
+**7.2 Decisión mediante el p-valor:**
+
+El software arrojó un p-valor = 0.09235.
+
+- Si $p-valor < 0.05$: se rechaza $H_0$.
+
+- Si $p-valor \ge 0.05$: no se rechaza $H_0$.
+
+  *(Decisión: Como* $0.09235 \ge 0.05$, NO se rechaza $H_0$)
+
+### 8) Interpretación y Conclusión
+
+Como el p-valor es mayor que el nivel de significancia de 0.05, no existe evidencia estadísticamente significativa para rechazar la hipótesis nula.
+
+**Conclusión:** Se concluye que la distribución del estado respiratorio observada en los pacientes con COVID-19 se ajusta adecuadamente a las proporciones teóricas establecidas (25% Hipoxia Severa, 25% Hipoxia Leve y 50% Normal). Las pequeñas diferencias observadas se deben a la variación aleatoria de la muestra.
+
+### 9) Análisis Visual del Ajuste Clínico (Observado vs Esperado)
+
+Para respaldar nuestra conclusión estadística, proyectamos gráficamente las diferencias entre el modelo teórico y la realidad hospitalaria de nuestra cohorte:
+
+```{r}
+# Creamos un dataframe especial para el gráfico comparativo
+datos_grafico <- data.frame(
+  Estado_Clinico = rep(c("Hipoxia_Severa", "Hipoxia_Leve", "Normal"), 2),
+  Frecuencia = c(183, 147, 356, 171.5, 171.5, 343.0),
+  Tipo = rep(c("1. Observado (Real)", "2. Esperado (Teórico)"), each = 3)
+)
+
+# Generamos el gráfico de barras agrupadas con etiquetas numéricas
+ggplot(datos_grafico, aes(x = Estado_Clinico, y = Frecuencia, fill = Tipo)) +
+  geom_bar(stat = "identity", position = "dodge", color = "black", alpha = 0.85) +
+  geom_text(aes(label = Frecuencia), position = position_dodge(width = 0.9), vjust = -0.5, size = 3.5, fontface = "bold") +
+  scale_fill_manual(values = c("1. Observado (Real)" = "#d95f02", "2. Esperado (Teórico)" = "gray70")) +
+  theme_minimal() +
+  labs(title = "Distribución Respiratoria: Observado vs Esperado",
+       subtitle = "Evaluación visual de la Bondad de Ajuste en cohorte COVID-19",
+       x = "Gravedad de la Hipoxia",
+       y = "Número de Pacientes",
+       fill = "Tipo de Frecuencia") +
+  theme(plot.title = element_text(face = "bold"),
+        legend.position = "top")
+```
+
+## FASE II: EVALUACIÓN DE NORMALIDAD
+
+Como requisito previo para análisis posteriores, comprobaremos si los marcadores hematológicos siguen una distribución normal.
+
+**Prueba de Shapiro-Wilk para el recuento de Plaquetas:**
+
+- $H_0$: Los niveles de plaquetas presentan una distribución normal.
+
+- $H_1$: Los niveles de plaquetas no presentan una distribución normal.
+
+```{r}
+# Ejecución de la prueba de Shapiro-Wilk
+shapiro.test(datos_covid$Plaquetas)
+```
+
+## Soporte Visual (Gráfico Q-Q):
+
+```{r}
+ggplot(datos_covid, aes(sample = Plaquetas)) +
+  stat_qq(color = "steelblue", size = 2, alpha = 0.6) +
+  stat_qq_line(color = "darkorange", linetype = "dashed", linewidth = 1) +
+  theme_minimal() +
+  labs(title = "Gráfico Q-Q: Normalidad del Recuento de Plaquetas",
+       x = "Cuantiles Teóricos (Normalidad)",
+       y = "Cuantiles Observados (Plaquetas)")
+```
+
+dado que el p-valor es significativamente menor a 0.05 (p \< 0.0001) y la gráfica muestra una fuerte desviación de los datos respecto a la línea de normalidad esperada, se rechaza $H_0$. El recuento de plaquetas no sigue una distribución normal.
+
+## FASE III: MÉTODO DE REGRESIÓN LINEAL
+
+En cumplimiento con los objetivos analíticos, aplicaremos un modelo de **Regresión Lineal Simple**. Investigaremos si el recuento hematológico de **Plaquetas** (variable independiente predictora) tiene un impacto sobre el nivel de **Glóbulos Blancos** (variable dependiente) en pacientes con COVID-19.
+
+### 1. Hipótesis del Modelo
+
+- $H_0$: No existe una relación lineal significativa; las plaquetas no influyen en los glóbulos blancos.
+
+- $H_1$: Existe una relación lineal predictiva significativa entre ambas series hematológicas.
+
+### 2. Modelado Matemático y Gráfico
+
+```{r}
+# Creamos el modelo de regresión lineal
+modelo_regresion <- lm(Glóbulos_blancos ~ Plaquetas, data = datos_covid)
+
+# Mostramos el resumen estadístico del modelo
+summary(modelo_regresion)
+```
+
+para una mejor interpretación de la tendencia, proyectamos el modelo gráficamente:
+
+```{r}
+ggplot(datos_covid, aes(x = Plaquetas, y = Glóbulos_blancos)) +
+  geom_point(color = "gray60", alpha = 0.5) +
+  geom_smooth(method = "lm", color = "darkblue", linewidth = 1.2) +
+  theme_minimal() +
+  labs(title = "Regresión Lineal: Plaquetas vs Glóbulos Blancos",
+       x = "Recuento de Plaquetas",
+       y = "Nivel de Glóbulos Blancos")
+```
+
+### 3) Documentación e Interpretación Clínica
+
+Al ejecutar el modelo lineal, evaluamos los siguientes estadísticos clave:
+
+1.  **Significancia del Modelo (P-valor):** El p-valor arrojado es de `7.21e-16` (extremadamente menor a 0.05). Por lo tanto, **se rechaza** $H_0$, confirmando que el nivel de plaquetas tiene influencia estadística significativa sobre el recuento de glóbulos blancos.
+
+2.  **Valor del Coeficiente (Estimado):** La pendiente de la variable predictora es `0.0220`. Esto indica una relación directamente proporcional: por cada aumento de una unidad en las plaquetas, el nivel de glóbulos blancos se eleva en promedio 0.022 unidades.
+
+3.  **El Coeficiente de Determinación (**$R^2$): El modelo registra un Multiple R-squared de `0.09131`. Esto demuestra que el nivel de plaquetas logra explicar el 9.13% de la variabilidad de los glóbulos blancos. Clínicamente, este valor indica que el conteo de leucocitos en pacientes con COVID-19 responde principalmente a un proceso infeccioso multifactorial, y no depende exclusivamente de las plaquetas.
